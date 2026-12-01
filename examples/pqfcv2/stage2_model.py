@@ -64,7 +64,7 @@ class Stage2Model(nn.Module):
         labels = self.hard_labels(y)
         return {'h_hat': self.decode_labels(labels, h.shape[0], y.shape[1], h.shape[1]), 'likelihoods': {'pq': self.entropy(labels)}}
 
-    def train_forward(self, h, temperature=0.5, group_chunk=8):
+    def train_forward(self, h, temperature=0.5, group_chunk=8, use_checkpoint=True):
         if temperature <= 0 or group_chunk <= 0:
             raise ValueError('temperature and group_chunk must be positive')
         z = self.analysis(self.normalize(h.float()))
@@ -84,8 +84,11 @@ class Stage2Model(nn.Module):
                 q = torch.bmm(weights, cb)
                 rate = (weights * (-torch.log2(pmf.clamp_min(1e-12))).unsqueeze(1)).sum()
                 return q, rate
-            from torch.utils.checkpoint import checkpoint
-            q, rate = checkpoint(quantize, v, cb, self.pmf[start:start + group_chunk], use_reentrant=False)
+            if use_checkpoint:
+                from torch.utils.checkpoint import checkpoint
+                q, rate = checkpoint(quantize, v, cb, self.pmf[start:start + group_chunk], use_reentrant=False)
+            else:
+                q, rate = quantize(v, cb, self.pmf[start:start + group_chunk])
             outputs.append(q); rates.append(rate)
         y = torch.cat(outputs, 0).permute(1, 0, 2).reshape(b, n, c) @ self.rotation.T
         return self.denormalize(self.synthesis(y, h.shape[1])), torch.stack(rates).sum()

@@ -1,0 +1,39 @@
+# @package _global_
+defaults:
+  - /args: default
+  - /dataloader: default
+  - _self_
+
+name: mmstar__qwen3vl-8b-ins-slot9__ORFC-ECVQ__vqa
+description: "MMStar with ORFC ECVQ on Qwen3-VL-8B visual slot 9"
+
+dataset:
+  type: MMStarDataset
+  data_path: ${PROJECT_ROOT}/data/MMStar.tsv
+  prompt_suffix: "Please select the correct answer from the options above.\nYou MUST reply with one single letter (A/B/C/D) with no explanation."
+
+task_configs:
+  - label: vqa
+    kind: vqa
+    meter:
+      type: MMStarAccuracyMetric
+
+model:
+  type: Qwen3vlFeatureCodecModel
+  qwen_backbone:
+    type: cofai.backbone.Qwen3VLBackbone
+    model_path: Qwen/Qwen3-VL-8B-Instruct
+    dtype: bfloat16
+    min_pixels: 602112
+    max_pixels: 1204224
+    max_new_tokens: 512
+    do_sample: false
+    slot: 9
+  qwen_codec:
+    type: examples.orfc_2446.ecvq_codec.ECVQOrthoRotationFeatureCodec
+    orfc_weights_path: ${oc.env:ORFC_QWEN_ARTIFACT}
+
+args:
+  real: true
+  verbose: false
+  output_dir: ${PROJECT_ROOT}/logs/orfc_2446/qwen3vl_slot9

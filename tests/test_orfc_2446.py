@@ -130,6 +130,7 @@ def test_orfc_split_normalization_is_part_of_the_real_bitstream(tmp_path):
         ("per_token_ln", 0, 8),
         ("split_cls_patch", 3, 2),
         ("split_reg_cls_patch", 3, 2),
+        ("split_reg2_rest", 5, 2),
     ],
 )
 def test_orfc_training_and_runtime_share_normalization(mode, n_prefix, stats_per_image):
@@ -150,6 +151,18 @@ def test_orfc_training_and_runtime_share_normalization(mode, n_prefix, stats_per
 
     torch.testing.assert_close(reconstructed, tokens)
     assert mean.shape == std.shape == (2, stats_per_image)
+
+
+def test_orfc_register2_uses_a_separate_group():
+    tokens = torch.arange(32, dtype=torch.float32).reshape(1, 8, 4)
+    tokens[:, 2] += 100
+    _, mean, _ = normalize_orfc_features(tokens, mode="split_reg2_rest", n_prefix=5)
+    rest = torch.cat((tokens[:, :2], tokens[:, 3:]), dim=1)
+    torch.testing.assert_close(mean[:, 0], tokens[:, 2].mean(dim=1))
+    torch.testing.assert_close(mean[:, 1], rest.mean(dim=(1, 2)))
+
+    with pytest.raises(ValueError, match="register 2"):
+        normalize_orfc_features(tokens, mode="split_reg2_rest", n_prefix=2)
 
 
 def test_dinov3_extraction_reuses_plan_center_padding():

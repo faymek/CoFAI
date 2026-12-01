@@ -210,3 +210,19 @@ examples/pqfcv2/**/features/
 examples/pqfcv2/**/weights/
 examples/pqfcv2/**/checkpoints/
 examples/pqfcv2/**/logs/
+# ORFC generated features, checkpoints and experiment outputs.
+examples/orfc_2446/**/*.npy
+examples/orfc_2446/**/*.npz
+examples/orfc_2446/**/*.pt
+examples/orfc_2446/**/*.pth
+examples/orfc_2446/**/*.pth.tar
+examples/orfc_2446/**/*.ckpt
+examples/orfc_2446/**/*.safetensors
+examples/orfc_2446/**/*.bin
+examples/orfc_2446/**/*.tar
+examples/orfc_2446/**/*.tar.gz
+examples/orfc_2446/**/*.tar.zst
+examples/orfc_2446/**/features/
+examples/orfc_2446/**/weights/
+examples/orfc_2446/**/checkpoints/
+examples/orfc_2446/**/logs/
