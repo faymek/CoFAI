@@ -1,4 +1,4 @@
-# M2507 shallow CTC weights relative to PROJECT_ROOT
+# M2507 CTC weights relative to PROJECT_ROOT
 weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar  sha256:d5a9d548c53ac0a677cf1261d149c9f8c2318e213a2e699e89d3606f218e1006
 weights/vq_ufc/dinov3_blk05/S02_N72.pth.tar  sha256:32f151af6d34eb5a525d557fc46fca9f2ffdcb63f8e05695d137c42884bd75b0
 weights/vq_ufc/dinov3_blk05/S03_N120.pth.tar  sha256:5bd5126925817af6fda162dcc227bcf15135fc5802a96285d493de0b14360eae
@@ -19,3 +19,21 @@ weights/vq_ufc/qwen3vl_blk08/T02_N72.pth.tar  sha256:34eddbd93c56dd9d8435a4f73f9
 weights/vq_ufc/qwen3vl_blk08/T03_N120.pth.tar  sha256:e22f40a47007db82613519474cd4f21827294d14232df6a7136942db7e4f8e6c
 weights/vq_ufc/qwen3vl_blk08/T04_N192.pth.tar  sha256:e0783863a5673c3f8a4e5b17d021d80861fe7ea54f6ee66d92cae394decf8b41
 weights/vq_ufc/qwen3vl_blk08/T05_N240.pth.tar  sha256:5957704878099212a2dfd836217ffae3c95f8a16a810a08698667157b1a6ed97
+
+# DINOv3 blk23
+weights/vq_ufc/dinov3/rd_points/S01_N20.pth.tar  sha256:70868ecdcd1a5e46265d5c76c273258999584cb70912e4f6b7ffbaa46e84b778
+weights/vq_ufc/dinov3/rd_points/S02_N48.pth.tar  sha256:0ee4e324883fcbc9d0e9c8a80bef37f75694f3c74f006115ddb39c0e0147f3c0
+weights/vq_ufc/dinov3/rd_points/S03_N72.pth.tar  sha256:13e658874bf343284e677f8e3cc74ede298e571ca1478ece75f365e505223a5c
+weights/vq_ufc/dinov3/rd_points/S04_N96.pth.tar  sha256:69176ebebbed35b46d86262fb7241f35f63657ee565542c066965a1eaebd09d2
+weights/vq_ufc/dinov3/rd_points/S05_N120.pth.tar  sha256:bbd76b6858914d778b0a4e148eb822f777c9ab4fcb9389606b67ba5853a6130d
+weights/vq_ufc/dinov3/rd_points/S06_N144.pth.tar  sha256:9c02f5d16d23bdb66e295078d78b28c0d81554bdf955c8fe5472609551916c1e
+weights/vq_ufc/dinov3/rd_points/S07_N192.pth.tar  sha256:f0abf06f331a81cf691686eaf3c844af815d65aa8030524db25172041c6ca83a
+weights/vq_ufc/dinov3/rd_points/S08_N240.pth.tar  sha256:fba2d982df49addff0a149a001c7546d39c7dcb538eb38a0910521ac912155a9
+weights/vq_ufc/dinov3/rd_points/T01_N20.pth.tar  sha256:d12ee22194387caafd74b6cfc19e579e51403ee0eaf5dcd141006df79c9cc1d2
+weights/vq_ufc/dinov3/rd_points/T02_N48.pth.tar  sha256:cbfd56d15a58e8ff9e12cb9b91306b76938fd0fb341d9fc939d855781998fd48
+weights/vq_ufc/dinov3/rd_points/T03_N72.pth.tar  sha256:e12a4dca52fd32716be01212872d7678b5d51abb7b628b9cef3059c399dfdd29
+weights/vq_ufc/dinov3/rd_points/T04_N96.pth.tar  sha256:d95d88d5dbf09256cc791dce16b6b6fafceac18654b5554231d07112e690a97e
+weights/vq_ufc/dinov3/rd_points/T05_N120.pth.tar  sha256:44e2551d366fc942da4f5cfc567126ea4ce3b0fba383474c852109d4f9dbc439
+weights/vq_ufc/dinov3/rd_points/T06_N144.pth.tar  sha256:d91025aa815aaa1154f67fcb7f8b7e8a0a92e80a1d179c7f8d705e4727009628
+weights/vq_ufc/dinov3/rd_points/T07_N192.pth.tar  sha256:7061c84fa996322a7f998d06ceefa249c246033f34fd67af6921fddbd29e0997
+weights/vq_ufc/dinov3/rd_points/T08_N240.pth.tar  sha256:4c06b43048971ac8bc145fb321f74ba4275599875d91c04453cb0661edefb35c

@@ -116,7 +116,6 @@ Variable-rate codecs provide several compression settings so that you can compar
 
 - [DINOv3 CTC](examples/ctc/README-DINOv3.md): ADE20K segmentation, NYUv2 depth, and codec profiling.
 - [Qwen3-VL CTC](examples/ctc/README-QWEN3VL.md): visual question answering on MMStar with compressed intermediate vision features.
-- [Six CTC RD figures](examples/ctc/rd/README.md) cover M2446, both M2507 domains, PQFCv2 and uncompressed features.
 
 ## Coding Methods
 

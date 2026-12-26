@@ -1,99 +1,25 @@
 # @package _global_
 defaults:
-  - /args: default
-  - /dataloader: default
+  - /plan/ade20k-val__dinov3-vitl16-slot6__Bypass__semseg
   - _self_
 
 name: ade20k-val__dinov3-vitl16-slot6__VQUFC-MSE__semseg
 description: "VQUFC-MSE shallow CTC evaluation, dinov3-vitl16-slot6, semseg"
 args:
   real: true
-dataset:
-  type: SegmentationDataset
-  root: ${PROJECT_ROOT}/data/ADEChallengeData2016
-  img_path: images/validation
-  seg_map_path: annotations/validation
-  file_list: null
-  reduce_zero_label: true
-test_transforms:
-  - type: cofai.transforms.PadToMultiple
-    multiple: 16
-    keys: [img, semseg]
-  - type: cofai.transforms.AddIgnoreRegions
-  - type: cofai.transforms.ToTensor
-    keys: [img, semseg]
-collate:
-  mode: stack_only
-task_configs:
-  - label: semseg
-    meter:
-      type: MeanIoUMetric
-      num_classes: 150
 model:
-  type: DinoFeatureCodecModel
-  dino_backbone:
-    type: cofai.backbone.Dinov3TimmBackbone
-    model_size: large
-    img_size: 512
-    patch_size: 16
-    dynamic_size: true
-    slot: 6
-    n_last_blocks: 1
-    cast_dtype: float16
-    pretrained: false
-    ckpt_path: ${PROJECT_ROOT}/weights/dinov3/backbone/dinov3_vitl16_pretrain_lvd1689m.safetensors
   dino_codec:
     type: cofai.latent_codecs.VQUFCFeatureCodec
     checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar
-  heads:
-    semseg:
-      type: Dinov3SegmentationHead
-      in_channels: [1024]
-      in_index: [0]
-      input_transform: resize_concat
-      channels: 1024
-      num_classes: 150
-      patch_size: 16
-      checkpoint: ${PROJECT_ROOT}/weights/dinov3/semseg_head/dinov3_vitl16_semseg_ade20k_linear_head.pth
 
 multi_run:
-  S01_N48:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar
-  S02_N72:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S02_N72.pth.tar
-  S03_N120:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S03_N120.pth.tar
-  S04_N192:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S04_N192.pth.tar
-  S05_N240:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S05_N240.pth.tar
-  T01_N48:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T01_N48.pth.tar
-  T02_N72:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T02_N72.pth.tar
-  T03_N120:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T03_N120.pth.tar
-  T04_N192:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T04_N192.pth.tar
-  T05_N240:
-    model:
-      dino_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T05_N240.pth.tar
+  S01_N48: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar"}}}
+  S02_N72: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S02_N72.pth.tar"}}}
+  S03_N120: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S03_N120.pth.tar"}}}
+  S04_N192: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S04_N192.pth.tar"}}}
+  S05_N240: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S05_N240.pth.tar"}}}
+  T01_N48: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T01_N48.pth.tar"}}}
+  T02_N72: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T02_N72.pth.tar"}}}
+  T03_N120: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T03_N120.pth.tar"}}}
+  T04_N192: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T04_N192.pth.tar"}}}
+  T05_N240: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T05_N240.pth.tar"}}}

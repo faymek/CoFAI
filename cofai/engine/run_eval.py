@@ -602,17 +602,11 @@ def multi_run(cfg: Any):
                 # Keep numeric YAML keys (e.g. ``multi_run: 1:``) as int for codec ``qp``; ``q`` stays str for paths/JSON.
                 this_cfg.args.quality = quality
         subdir = os.path.join(group_dir, f"q{q}")
-        if cfg.args.get("isolate_qualities", False):
-            # Release the entire model and CUDA context between large VLM loads.
-            import multiprocessing
-            from concurrent.futures import ProcessPoolExecutor
-
-            with ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn")) as pool:
-                summary, _records = pool.submit(
-                    run_eval, this_cfg, write_subdir=subdir, result_quality=q
-                ).result()
-        else:
-            summary, _records = run_eval(this_cfg, write_subdir=subdir, result_quality=q)
+        summary, _records = run_eval(
+            this_cfg,
+            write_subdir=subdir,
+            result_quality=q,
+        )
         qualities.append(q)
         per_quality_results.append(dict(summary))
 

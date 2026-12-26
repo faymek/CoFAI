@@ -1,82 +1,29 @@
 # @package _global_
 defaults:
-  - /args: default
-  - /dataloader: default
+  - /plan/mmstar__qwen3vl-8b-ins-slot9__Bypass__vqa
   - _self_
 
 name: mmstar__qwen3vl-8b-ins-slot9__VQUFC-MSE__vqa
 description: "VQUFC-MSE shallow CTC evaluation, qwen3vl-8b-ins-slot9, vqa"
-
-dataset:
-  type: MMStarDataset
-  data_path: ${PROJECT_ROOT}/data/MMStar.tsv
-  prompt_suffix: "Please select the correct answer from the options above.\nYou MUST reply with one single letter (A/B/C/D) with no explanation."
-
-task_configs:
-  - label: vqa
-    kind: vqa
-    meter:
-      type: MMStarAccuracyMetric
-
+args:
+  real: true
+  output_dir: ""
 model:
-  type: Qwen3vlFeatureCodecModel
   qwen_backbone:
-    type: cofai.backbone.Qwen3VLBackbone
     model_path: ${oc.env:QWEN_MODEL_PATH,Qwen/Qwen3-VL-8B-Instruct}
-    dtype: bfloat16
-    min_pixels: 602112
-    max_pixels: 1204224
-    max_new_tokens: 512
-    do_sample: false
-    slot: 9
     patch_channels_last: true
   qwen_codec:
     type: cofai.latent_codecs.VQUFCFeatureCodec
     checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S01_N48.pth.tar
 
-args:
-  real: true
-  isolate_qualities: true
-  verbose: false
-
 multi_run:
-  S01_N48:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S01_N48.pth.tar
-  S02_N72:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S02_N72.pth.tar
-  S03_N120:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S03_N120.pth.tar
-  S04_N192:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S04_N192.pth.tar
-  S05_N240:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S05_N240.pth.tar
-  T01_N48:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T01_N48.pth.tar
-  T02_N72:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T02_N72.pth.tar
-  T03_N120:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T03_N120.pth.tar
-  T04_N192:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T04_N192.pth.tar
-  T05_N240:
-    model:
-      qwen_codec:
-        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T05_N240.pth.tar
+  S01_N48: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S01_N48.pth.tar"}}}
+  S02_N72: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S02_N72.pth.tar"}}}
+  S03_N120: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S03_N120.pth.tar"}}}
+  S04_N192: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S04_N192.pth.tar"}}}
+  S05_N240: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/S05_N240.pth.tar"}}}
+  T01_N48: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T01_N48.pth.tar"}}}
+  T02_N72: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T02_N72.pth.tar"}}}
+  T03_N120: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T03_N120.pth.tar"}}}
+  T04_N192: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T04_N192.pth.tar"}}}
+  T05_N240: {model: {qwen_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/qwen3vl_blk08/T05_N240.pth.tar"}}}

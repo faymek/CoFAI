@@ -1,12 +1,15 @@
 """Regression tests for M2446 ECVQ and M2507 shallow rate points."""
 
-import csv
+import os
+import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 import torch
-import yaml
+from hydra import compose, initialize_config_dir
 
 from cofai.latent_codecs.orfc import OrthoRotationFeatureCodec
 from cofai.latent_codecs.orfc_normalization import denormalize_orfc_features, normalize_orfc_features
@@ -77,39 +80,30 @@ def test_patch_only_vqufc_checkpoint(tmp_path):
         VQUFCFeatureCodec(str(path))
 
 
-@pytest.mark.parametrize("method,count,points", [("orfc_2446", 11, 19), ("vq_ufc", 20, 40)])
-def test_shallow_release_mapping(method, count, points):
-    root = Path(__file__).resolve().parents[1] / "examples" / method / "shallow"
-    manifest = parse_manifest(root / "weights.manifest.txt")
-    assert len(manifest) == count
-    assert all(x.algo == "sha256" and len(x.value) == 64 for x in manifest)
-    paths, rates = set(), set()
-    plans = list((root / "plan").glob("*.yaml"))
-    assert len(plans) == 4
-    for path in plans:
-        cfg = yaml.safe_load(path.read_text())
-        assert cfg["name"] == path.stem and cfg["args"]["real"]
-        qwen = "mmstar" in path.name
-        prefix = "qwen" if qwen else "dino"
-        key = prefix + "_codec"
-        assert cfg["model"][prefix + "_backbone"]["slot"] == (9 if qwen else 6)
-        if method == "orfc_2446":
-            field = "orfc_weights_path"
-            assert cfg["model"][key]["ecvq"] is True
-            assert list(cfg["multi_run"]) == list(range(1, 8 if qwen else 5))
-        else:
-            field = "checkpoint_path"
-            assert list(cfg["multi_run"]) == [
-                f"{domain}{i:02}_N{n}" for domain in ("S", "T") for i, n in enumerate((48, 72, 120, 192, 240), 1)
-            ]
-        for q, item in cfg["multi_run"].items():
-            weight = item["model"][key][field]
-            if q == next(iter(cfg["multi_run"])):
-                assert cfg["model"][key][field] == weight
-            paths.add(weight)
-            rates.add((path.stem, str(q)))
-    assert paths == {f"${{PROJECT_ROOT}}/{entry.dest}" for entry in manifest}
-    with (root / "reference_results.csv").open() as f:
-        refs = list(csv.DictReader(f))
-    assert len(rates) == len(refs) == points
-    assert rates == {(r["plan"], r["quality"]) for r in refs}
+@pytest.mark.parametrize("method,manifest,points,files", [
+    ("orfc_2446", "ctc.manifest.txt", 35, 19),
+    ("vq_ufc", "ctc.manifest.txt", 72, 36),
+    ("pqfcv2", "pqfcv2.manifest.txt", 45, 21),
+])
+def test_ctc_plans(method, manifest, points, files):
+    repo = Path(__file__).resolve().parents[1]
+    base = repo / "examples" / method
+    entries = parse_manifest(base / manifest)
+    assert len(entries) == files
+    paths = []
+    env = dict(os.environ, PYTHON_BIN=sys.executable, DRY_RUN="1", GPU_IDS="0,1", TASK="all", BLOCK="all")
+    preview = subprocess.check_output(["bash", str(base / "scripts/run_eval_ctc.sh")], env=env, text=True)
+    plans = [Path(shlex.split(line)[4]) for line in preview.splitlines() if line.startswith("CUDA_VISIBLE_DEVICES=")]
+    assert len(set(plans)) == len(plans) == 6
+    for plan in plans:
+        with initialize_config_dir(config_dir=str(plan.parent), version_base=None):
+            cfg = compose(config_name=plan.stem, overrides=[f"hydra.searchpath=[file://{repo}/conf]", "+PROJECT_ROOT=."])
+        assert cfg.name == plan.stem and cfg.args.real
+        prefix = "qwen" if "mmstar" in cfg.name else "dino"
+        slot = cfg.model[prefix + "_backbone"].slot
+        assert f"-slot{slot}__" in cfg.name
+        for patch in cfg.multi_run.values():
+            codec = patch.model[prefix + "_codec"]
+            paths.extend(Path(v) for k, v in codec.items() if k.endswith("_path"))
+    assert len(paths) == points
+    assert set(paths) == {Path(e.dest) for e in entries}

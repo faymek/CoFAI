@@ -1,48 +1,21 @@
 # VQ-UFC
 
-Use the [native CTC workflow](../ctc/rd/README.md#native-ctc-workflow) for the M2507 VQ-UFC release and multi-GPU commands.
-
 VQ-UFC encodes DINOv3 features, including the five CLS/REG prefix tokens. Each prefix position has its own per-channel RMS; patch positions share one per-channel RMS vector. The model uses one shared VQ codebook and reuses CoFAI's `SoftmaxPrior` and `DiscreteEntropyModel` for rANS coding.
 
-## Shallow CTC evaluation (M2507)
+## M2507 CTC evaluation
 
-The [shallow plans](shallow/plan/) cover DINOv3 blk05 / slot 6 (ADE20K,
-NYUv2, COCO val 1k) and Qwen3-VL 8B blk08 / slot 9 (MMStar).
-Each plan evaluates both sets of frozen Stage 2 adapters trained on final
-MSE. S01–S05 use ADE and T01–T05 use NYU, in order N=48, 72, 120, 192, 240.
-All weights use K2048 and D=8. DINOv3 uses 241-token blocks and five prefix
-tokens. Qwen uses 240-token blocks and patch RMS only. The
-[40 reference points](shallow/reference_results.csv) retain both training
-domains, including the low MMStar accuracies at some rates. Keep greedy
-generation and the 512-token limit for reproducibility.
-
-Prepare the [DINOv3](../ctc/README-DINOv3.md) and
-[Qwen3-VL](../ctc/README-QWEN3VL.md) CTC inputs. Extract
-`vq_ufc-shallow-ctc.zip` into `PROJECT_ROOT` or use `cofai-download --base-url`
-with a mirror serving the [manifest paths](shallow/weights.manifest.txt).
-Set `QWEN_MODEL_PATH` to use a local Qwen3-VL-8B-Instruct directory.
+Extract `M2507_VQ-UFC.zip` into `PROJECT_ROOT`. The [shallow plans](shallow/plan/)
+cover DINOv3 blk05 and Qwen3-VL blk08 with N = 48, 72, 120, 192, 240.
+Qwen uses patch RMS only. The [blk23 plans](dinov3/plan/) retain eight rates.
+All six plans include both ADE (S) and NYU (T) adapters, totaling 72 points.
 
 ```bash
 export PROJECT_ROOT="$PWD"
-export PYTORCH_ALLOC_CONF=expandable_segments:True
-poetry run cofai-download examples/vq_ufc/shallow/weights.manifest.txt --verify
-for plan in examples/vq_ufc/shallow/plan/*dinov3*.yaml; do
-    poetry run cofai-eval "$plan" args.real=true args.multi_run=true || exit 1
-done
+poetry run cofai-download examples/vq_ufc/ctc.manifest.txt --verify
+GPU_IDS=0,1 bash examples/vq_ufc/scripts/run_eval_ctc.sh
 ```
 
-On a 24 GB GPU, repeated Qwen model loads can exhaust VRAM. Run each MMStar rate in a separate process.
-
-```bash
-for rate in {S,T}{01_N48,02_N72,03_N120,04_N192,05_N240}; do
-    poetry run cofai-eval examples/vq_ufc/shallow/plan/mmstar*.yaml \
-        args.real=true args.multi_run=false "args.output_dir=logs/$rate" \
-        "model.qwen_codec.checkpoint_path=$PROJECT_ROOT/weights/vq_ufc/qwen3vl_blk08/$rate.pth.tar" || exit 1
-done
-```
-
-Find DINOv3 summaries in `logs/<plan>/summary.json` and MMStar results in `logs/<rate>/<plan>/result.json`.
-The slot 24 release below retains its original quality mapping.
+See [running CTC](../pqfcv2/README.md#running-ctc) for task and block filters.
 
 ## Layout
 
