@@ -17,7 +17,6 @@ ORFC_NORM_MODES = (
     "per_token_ln",
     "split_cls_patch",
     "split_reg_cls_patch",
-    "split_reg2_rest",
 )
 
 
@@ -62,16 +61,6 @@ def _compute_normalization_stats(
             torch.stack((prefix_mean, patch_mean), dim=1),
             torch.stack((prefix_std, patch_std), dim=1),
         )
-    if mode == "split_reg2_rest":
-        if n_prefix <= 2:
-            raise ValueError("split_reg2_rest requires register 2 at token index 2")
-        reg_mean, reg_std = _group_stats(tokens[:, 2:3], eps)
-        rest = torch.cat((tokens[:, :2], tokens[:, 3:]), dim=1)
-        rest_mean, rest_std = _group_stats(rest, eps)
-        return (
-            torch.stack((reg_mean, rest_mean), dim=1),
-            torch.stack((reg_std, rest_std), dim=1),
-        )
     if n_prefix < 2:
         raise ValueError("split_reg_cls_patch requires at least one register token")
     register_mean, register_std = _group_stats(tokens[:, 1:n_prefix], eps)
@@ -100,10 +89,6 @@ def _expand_normalization_stats(
     if mode == "split_cls_patch":
         expanded[:, :n_prefix, 0] = values[:, :1]
         expanded[:, n_prefix:, 0] = values[:, 1:2]
-        return expanded
-    if mode == "split_reg2_rest":
-        expanded[:, :, 0] = values[:, 1:2]
-        expanded[:, 2, 0] = values[:, 0]
         return expanded
     if mode != "split_reg_cls_patch":
         raise ValueError(f"Unsupported ORFC normalization mode: {mode!r}")

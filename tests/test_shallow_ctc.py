@@ -11,22 +11,44 @@ import pytest
 import torch
 from hydra import compose, initialize_config_dir
 
-from cofai.latent_codecs.orfc import OrthoRotationFeatureCodec
-from cofai.latent_codecs.orfc_normalization import denormalize_orfc_features, normalize_orfc_features
+from cofai.latent_codecs.orfc import OrthoRotationFeatureCodec, load_orfc_artifact
+from cofai.latent_codecs.orfc_normalization import ORFC_NORM_MODES, normalize_orfc_features
 from cofai.latent_codecs.vq_ufc import VQUFCFeatureCodec
 from cofai.utils.download import parse_manifest
 
 
-def test_second_register_normalization():
-    x = torch.arange(32, dtype=torch.float32).view(1, 8, 4)
+def test_second_register_normalization_is_private_to_ecvq(tmp_path):
+    mode = "split_reg2_rest"
+    assert ORFC_NORM_MODES == ("per_image", "per_token_ln", "split_cls_patch", "split_reg_cls_patch")
+    path = tmp_path / "reg2.npz"
+    np.savez(
+        path, R=np.eye(4), codebooks=np.ones((1, 2, 4)), pmf=np.full((1, 2), 0.5),
+        norm_mode=mode, n_prefix=5, assignment_log_prior=np.zeros((1, 2)), lmbda=1.0, prior_floor=0.0,
+    )
+    x = torch.arange(64, dtype=torch.float32).view(2, 8, 4)
     x[:, 2] += 1000
-    cfg = dict(mode="split_reg2_rest", n_prefix=5)
-    y, mean, std = normalize_orfc_features(x, **cfg)
-    rest = torch.cat([x[:, :2], x[:, 3:]], dim=1)
-    torch.testing.assert_close(mean[0], torch.stack([x[:, 2].mean(), rest.mean()]))
-    torch.testing.assert_close(denormalize_orfc_features(y, mean, std, **cfg), x)
+    with pytest.raises(ValueError, match="Unsupported ORFC normalization"):
+        normalize_orfc_features(x, mode=mode, n_prefix=5)
+    for loader in (load_orfc_artifact, OrthoRotationFeatureCodec):
+        with pytest.raises(ValueError, match="Unsupported ORFC normalization"):
+            loader(path)
     with pytest.raises(ValueError, match="register 2"):
-        normalize_orfc_features(x, mode="split_reg2_rest", n_prefix=2)
+        OrthoRotationFeatureCodec(path, ecvq=True, n_prefix=2)
+
+    codec = OrthoRotationFeatureCodec(path, ecvq=True)
+    with pytest.raises(ValueError, match="patch tokens"):
+        codec.compress(x[:, :5])
+    # All codewords are one, so each decoded group must equal its mean plus std.
+    expected = torch.empty_like(x)
+    for positions in ([2], [0, 1, 3, 4, 5, 6, 7]):
+        group = x[:, positions]
+        mean = group.mean((1, 2), keepdim=True)
+        std = (group.var((1, 2), unbiased=False, keepdim=True) + 1e-5).sqrt()
+        expected[:, positions] = mean + std
+    packet = codec.compress(x)
+    assert packet["pstate"]["stats_shape"] == (2, 2)
+    torch.testing.assert_close(codec.decompress(**packet)["h_hat"], expected)
+    torch.testing.assert_close(codec(x)["h_hat"], expected)
 
 
 def test_ecvq_uses_separate_prior_and_preserves_nearest_neighbor_default(tmp_path):
@@ -40,6 +62,8 @@ def test_ecvq_uses_separate_prior_and_preserves_nearest_neighbor_default(tmp_pat
         lmbda=1.0,
         prior_floor=0.0,
     )
+    with pytest.raises(ValueError, match="Unsupported ORFC normalization"):
+        OrthoRotationFeatureCodec(path, norm_mode="split_reg2_rest", n_prefix=5)
     plain = OrthoRotationFeatureCodec(path)
     ecvq = OrthoRotationFeatureCodec(path, ecvq=True)
     x = torch.tensor([[[-1.0, 1.0]] * 12])
