@@ -117,12 +117,6 @@ Variable-rate codecs provide several compression settings so that you can compar
 - [DINOv3 CTC](examples/ctc/README-DINOv3.md): ADE20K segmentation, NYUv2 depth, and codec profiling.
 - [Qwen3-VL CTC](examples/ctc/README-QWEN3VL.md): visual question answering on MMStar with compressed intermediate vision features.
 
-After preparing the CTC inputs and installing the M2446, M2507 and M2572 weights,
-run `GPU_IDS=0,1 bash examples/ctc/run_all_ctc.sh` from the repository root.
-The [launcher](examples/ctc/run_all_ctc.sh) verifies the weights and runs 152 compressed points
-and six Bypass baselines. Set `DRY_RUN=1` to preview the commands, `PYTHON_BIN` to use
-an existing CoFAI environment, or `OUTPUT_DIR` to choose where to save the results.
-
 ## Coding Methods
 
 The table lists the coding methods and related techniques implemented in the reference software, together with their AITISA proposal numbers and implementation guides. Some methods use the shared evaluation command; others provide their own scripts. Each guide describes the required data, weights, preprocessing, and commands.

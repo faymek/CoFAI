@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the three installed codec releases and their six uncompressed baselines.
 set -euo pipefail
-source "$(dirname "$0")/../pqfc/scripts/_env.sh"
+source "$(dirname "$0")/../../pqfc/scripts/_env.sh"
 cd "$SOURCE_ROOT"
 export GPU_IDS="${GPU_IDS:-0}" TASK=all BLOCK=all
 export OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_ROOT/logs/ctc_all_$(date +%Y%m%d_%H%M%S)}"

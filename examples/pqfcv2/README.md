@@ -33,3 +33,16 @@ To run one DINOv3 plan directly, use the native CLI.
 ```bash
 poetry run cofai-eval examples/pqfcv2/plan/dinov3/ade20k-val__dinov3-vitl16-slot6__PQFCv2__semseg.yaml args.multi_run=true
 ```
+
+## Run the full comparison
+
+Install the [M2446 ORFC](../orfc_2446/README.md) and [M2507 VQ-UFC](../vq_ufc/README.md)
+weights alongside M2572. From the repository root, run the three methods and six Bypass baselines together.
+
+```bash
+GPU_IDS=0,1 bash examples/pqfcv2/scripts/run_all_ctc.sh
+```
+
+The [comparison script](scripts/run_all_ctc.sh) verifies all 76 weights and runs 152 compressed
+points plus six baselines. Set `DRY_RUN=1` to preview the commands. Results default to
+`$PROJECT_ROOT/logs/ctc_all_<timestamp>/` unless you set `OUTPUT_DIR`.
