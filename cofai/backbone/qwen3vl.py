@@ -79,6 +79,7 @@ class Qwen3VLBackbone(nn.Module):
                           Defaults to 1536*28*28.
         max_new_tokens (int): Default max new tokens for generation. Defaults to 256.
         do_sample (bool): Default sampling flag for generation. Defaults to False.
+        patch_channels_last (bool): Use channels-last storage for the patch Conv3d weight.
         slot (int, optional): Encoder breakpoint, following timm slicing convention
                           (encode=blocks[:slot], decode=blocks[slot:]); "slot N" is
                           the feature after layer N-1, and slot may start from 0.
@@ -99,6 +100,7 @@ class Qwen3VLBackbone(nn.Module):
         max_new_tokens: int = 256,
         do_sample: bool = False,
         slot: Optional[int] = None,
+        patch_channels_last: bool = False,
     ):
         super().__init__()
         self.device = device
@@ -120,6 +122,9 @@ class Qwen3VLBackbone(nn.Module):
             max_pixels=max_pixels,
             trust_remote_code=True,
         )
+        if patch_channels_last:
+            # Avoid slow dilated Conv3d dispatch for BF16 patches on PyTorch 2.9.
+            self.model.model.visual.patch_embed.proj.to(memory_format=torch.channels_last_3d)
         self.model.eval()
         for param in self.model.parameters():
             param.requires_grad = False

@@ -1,0 +1,25 @@
+# @package _global_
+defaults:
+  - /plan/mmstar__qwen3vl-8b-ins-slot9__Bypass__vqa
+  - _self_
+
+name: mmstar__qwen3vl-8b-ins-slot9__PQFCv2__vqa
+description: "data: MMStar; model: Qwen3vlFeatureCodecModel + PQFCv2 Stage 2 with frozen K256/e32 Stage 1; task: multiple-choice accuracy"
+args:
+  real: true
+  output_dir: ""
+model:
+  qwen_backbone:
+    model_path: ${oc.env:QWEN_MODEL_PATH,Qwen/Qwen3-VL-8B-Instruct}
+    patch_channels_last: true
+  qwen_codec:
+    type: cofai.latent_codecs.pqfcv2.Pqfcv2Stage2Codec
+    weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N048.npz
+    slot: 9
+
+multi_run:
+  1: {model: {qwen_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N048.npz"}}}
+  2: {model: {qwen_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N072.npz"}}}
+  3: {model: {qwen_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N120.npz"}}}
+  4: {model: {qwen_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N192.npz"}}}
+  5: {model: {qwen_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N240.npz"}}}

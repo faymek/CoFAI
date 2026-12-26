@@ -2,6 +2,21 @@
 
 VQ-UFC encodes DINOv3 features, including the five CLS/REG prefix tokens. Each prefix position has its own per-channel RMS; patch positions share one per-channel RMS vector. The model uses one shared VQ codebook and reuses CoFAI's `SoftmaxPrior` and `DiscreteEntropyModel` for rANS coding.
 
+## M2507 CTC evaluation
+
+Extract `M2507_VQ-UFC.zip` into `PROJECT_ROOT`. The [shallow plans](shallow/plan/)
+cover DINOv3 blk05 and Qwen3-VL blk08 with N = 48, 72, 120, 192, 240.
+Qwen uses patch RMS only. The [blk23 plans](dinov3/plan/) retain eight rates.
+All six plans include both ADE (S) and NYU (T) adapters, totaling 72 points.
+
+```bash
+export PROJECT_ROOT="$PWD"
+poetry run cofai-download examples/vq_ufc/ctc.manifest.txt --verify
+GPU_IDS=0,1 bash examples/vq_ufc/scripts/run_eval_ctc.sh
+```
+
+See [running CTC](../pqfcv2/README.md#running-ctc) for task and block filters.
+
 ## Layout
 
 ```text

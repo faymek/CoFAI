@@ -1,0 +1,27 @@
+# @package _global_
+defaults:
+  - /plan/mmstar__qwen3vl-8b-ins-slot9__Bypass__vqa
+  - _self_
+
+name: mmstar__qwen3vl-8b-ins-slot9__ORFC-ECVQ__vqa
+description: "ORFC-ECVQ shallow CTC evaluation, qwen3vl-8b-ins-slot9, vqa"
+args:
+  real: true
+  output_dir: ""
+model:
+  qwen_backbone:
+    model_path: ${oc.env:QWEN_MODEL_PATH,Qwen/Qwen3-VL-8B-Instruct}
+    patch_channels_last: true
+  qwen_codec:
+    type: cofai.latent_codecs.OrthoRotationFeatureCodec
+    orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e64.npz
+    ecvq: true
+
+multi_run:
+  1: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e64.npz"}}}
+  2: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K2_e32.npz"}}}
+  3: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e32.npz"}}}
+  4: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K8_e32.npz"}}}
+  5: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K16_e32.npz"}}}
+  6: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K32_e32.npz"}}}
+  7: {model: {qwen_codec: {orfc_weights_path: "${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K256_e32.npz"}}}

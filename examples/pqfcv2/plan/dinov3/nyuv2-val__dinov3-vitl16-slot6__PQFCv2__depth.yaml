@@ -1,0 +1,24 @@
+# @package _global_
+defaults:
+  - /plan/nyuv2-val__dinov3-vitl16-slot6__Bypass__depth
+  - _self_
+
+name: nyuv2-val__dinov3-vitl16-slot6__PQFCv2__depth
+description: "Data: NYUv2 test; Model: DINOv3 ViT-L/16 slot6; Codec: PQFCv2 stage-2 frozen-stage-1 baseline; Task: depth estimation"
+args:
+  real: true
+model:
+  dino_codec:
+    type: cofai.latent_codecs.pqfcv2.Pqfcv2Stage2Codec
+    weights_path: ${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N020.npz
+    slot: 6
+
+multi_run:
+  1: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N020.npz"}}}
+  2: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N048.npz"}}}
+  3: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N072.npz"}}}
+  4: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N096.npz"}}}
+  5: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N120.npz"}}}
+  6: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N144.npz"}}}
+  7: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N192.npz"}}}
+  8: {model: {dino_codec: {weights_path: "${PROJECT_ROOT}/weights/pqfcv2/dinov3/blk05/N240.npz"}}}

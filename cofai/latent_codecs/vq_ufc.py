@@ -3,7 +3,7 @@
 This module reuses CoFAI's ``DiscreteEntropyModel`` and its CompressAI rANS
 implementation. It adapts the VQ-UFC
 ``forward/compress/decompress`` methods to the interface consumed by
-``DinoFeatureCodecModel`` and ``cofai-eval``.
+DINOv3 and Qwen3-VL feature models in ``cofai-eval``.
 """
 
 from __future__ import annotations
@@ -39,16 +39,18 @@ class VQUFCFeatureCodec(nn.Module):
         required = ("num_embeddings", "embedding_dim", "num_chunks")
         if any(name not in config for name in required):
             raise ValueError("VQ-UFC checkpoint has an incomplete model_config")
+        self.num_prefix_tokens = config.get("num_prefix_tokens")
+        if self.num_prefix_tokens not in (0, 5):
+            raise ValueError("VQ-UFC checkpoint must declare 0 or 5 prefix tokens")
         expected = {
-            "num_prefix_tokens": 5,
-            "normalization_mode": "prefix_position_patch_channel_rms",
+            "normalization_mode": (
+                "prefix_position_patch_channel_rms" if self.num_prefix_tokens else "patch_channel_rms"
+            ),
             "vector_mode": "legacy_sequence",
         }
         for name, value in expected.items():
             if config.get(name) != value:
                 raise ValueError(f"Checkpoint {name} must be {value!r}")
-
-        self.num_prefix_tokens = 5
 
         self.vq_ufc = VQUFCModel(
             num_embeddings=int(config["num_embeddings"]),
@@ -73,7 +75,13 @@ class VQUFCFeatureCodec(nn.Module):
 
         normalization = checkpoint.get("normalization", {})
         patch_rms = torch.as_tensor(normalization["patch_channel_rms"], dtype=torch.float32).reshape(-1)
-        prefix_rms = torch.as_tensor(normalization["prefix_position_channel_rms"], dtype=torch.float32)
+        prefix_values = normalization.get("prefix_position_channel_rms")
+        if prefix_values is None and self.num_prefix_tokens == 0:
+            prefix_rms = patch_rms.new_empty((0, patch_rms.numel()))
+        elif prefix_values is None:
+            raise ValueError("Missing prefix RMS for DINOv3")
+        else:
+            prefix_rms = torch.as_tensor(prefix_values, dtype=torch.float32)
         expected_shape = (self.num_prefix_tokens, patch_rms.numel())
         if prefix_rms.shape != expected_shape:
             raise ValueError(f"Expected prefix RMS shape {expected_shape}, got {tuple(prefix_rms.shape)}")

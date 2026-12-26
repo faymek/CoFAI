@@ -1,0 +1,25 @@
+# @package _global_
+defaults:
+  - /plan/coco-val1k__dinov3-vitl16-slot6__Bypass__det
+  - _self_
+
+name: coco-val1k__dinov3-vitl16-slot6__VQUFC-MSE__det
+description: "VQUFC-MSE shallow CTC evaluation, dinov3-vitl16-slot6, det"
+args:
+  real: true
+model:
+  dino_codec:
+    type: cofai.latent_codecs.VQUFCFeatureCodec
+    checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar
+
+multi_run:
+  S01_N48: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar"}}}
+  S02_N72: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S02_N72.pth.tar"}}}
+  S03_N120: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S03_N120.pth.tar"}}}
+  S04_N192: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S04_N192.pth.tar"}}}
+  S05_N240: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S05_N240.pth.tar"}}}
+  T01_N48: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T01_N48.pth.tar"}}}
+  T02_N72: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T02_N72.pth.tar"}}}
+  T03_N120: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T03_N120.pth.tar"}}}
+  T04_N192: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T04_N192.pth.tar"}}}
+  T05_N240: {model: {dino_codec: {checkpoint_path: "${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T05_N240.pth.tar"}}}

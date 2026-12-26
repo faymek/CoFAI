@@ -1,4 +1,4 @@
-"""Orthogonal-rotation product quantization for DINO feature tokens.
+"""Orthogonal-rotation product quantization for visual feature tokens.
 
 The runtime codec consumes a released ``.npz`` artifact containing ``R``,
 ``codebooks`` and ``pmf``. ``use_transform=False`` disables the rotation.
@@ -9,6 +9,7 @@ LatentCodec contract used by the evaluation engine.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -21,11 +22,20 @@ from cofai.ops.orfc import batched_assign
 
 from .orfc_normalization import (
     ORFC_NORM_MODES,
+    _group_stats,
     denormalize_orfc_features,
     normalize_orfc_features,
 )
 
 _STATS_DTYPE = np.dtype("<f4")
+_REG2_MODE = "split_reg2_rest"
+
+
+def _expand_reg2(values: torch.Tensor, n_tokens: int) -> torch.Tensor:
+    # The ECVQ stream stores register 2 first and the remaining tokens second.
+    expanded = values[:, 1:2, None].expand(-1, n_tokens, -1).clone()
+    expanded[:, 2, 0] = values[:, 0]
+    return expanded
 
 
 def _scalar(data: Any, key: str, default: Any) -> Any:
@@ -37,6 +47,10 @@ def _scalar(data: Any, key: str, default: Any) -> Any:
 
 def load_orfc_artifact(path: str | Path) -> dict[str, Any]:
     """Load and validate one released ORFC ``.npz`` artifact."""
+    return _load_orfc_artifact(path, ORFC_NORM_MODES)
+
+
+def _load_orfc_artifact(path: str | Path, norm_modes: tuple[str, ...]) -> dict[str, Any]:
     artifact_path = Path(path)
     if artifact_path.suffix.lower() != ".npz":
         raise ValueError(f"ORFC requires a .npz artifact, got: {artifact_path}")
@@ -72,7 +86,7 @@ def load_orfc_artifact(path: str | Path) -> dict[str, Any]:
         raise ValueError(
             f"ORFC PMF has shape {pmf.shape}; expected {(groups, entries)}"
         )
-    if norm_mode not in ORFC_NORM_MODES:
+    if norm_mode not in norm_modes:
         raise ValueError(f"Unsupported ORFC normalization mode: {norm_mode!r}")
     if n_prefix < 0:
         raise ValueError(f"ORFC n_prefix must be non-negative, got {n_prefix}")
@@ -103,7 +117,8 @@ class OrthoRotationFeatureCodec(nn.Module):
     """Fixed ORFC/Soft-PQ artifact exposed through the LatentCodec API.
 
     ``K`` and ``embedding_dim`` are optional artifact assertions retained by
-    existing ORFC plans. New plans only need ``orfc_weights_path``.
+    existing ORFC plans. Set ``ecvq=True`` for the shallow M2446 weights with
+    a learned assignment prior separate from the rANS histogram.
     """
 
     def __init__(
@@ -113,9 +128,11 @@ class OrthoRotationFeatureCodec(nn.Module):
         embedding_dim: int | None = None,
         norm_mode: str | None = None,
         n_prefix: int | None = None,
+        ecvq: bool = False,
     ):
         super().__init__()
-        artifact = load_orfc_artifact(orfc_weights_path)
+        norm_modes = ORFC_NORM_MODES + (_REG2_MODE,) if ecvq else ORFC_NORM_MODES
+        artifact = _load_orfc_artifact(orfc_weights_path, norm_modes)
 
         self.orfc_weights_path = str(orfc_weights_path)
         self.K = artifact["entries"]
@@ -134,8 +151,10 @@ class OrthoRotationFeatureCodec(nn.Module):
                 "Configured embedding_dim="
                 f"{embedding_dim} does not match artifact embedding_dim={self.embedding_dim}"
             )
-        if self.norm_mode not in ORFC_NORM_MODES:
+        if self.norm_mode not in norm_modes:
             raise ValueError(f"Unsupported ORFC normalization mode: {self.norm_mode!r}")
+        if self.norm_mode == _REG2_MODE and self.n_prefix <= 2:
+            raise ValueError("split_reg2_rest requires register 2 at token index 2")
         if self.n_prefix < 0:
             raise ValueError(f"ORFC n_prefix must be non-negative, got {self.n_prefix}")
 
@@ -147,6 +166,18 @@ class OrthoRotationFeatureCodec(nn.Module):
             torch.from_numpy(artifact["pmf"])
         )
 
+        self.ecvq = ecvq
+        if ecvq:
+            with np.load(orfc_weights_path, allow_pickle=False) as data:
+                prior = torch.from_numpy(np.asarray(data["assignment_log_prior"], dtype=np.float32))
+                self.lmbda = float(data["lmbda"])
+                self.prior_floor = float(data["prior_floor"])
+            if prior.shape != (self.G, self.K) or not torch.isfinite(prior).all():
+                raise ValueError("Invalid ECVQ assignment prior")
+            if not math.isfinite(self.lmbda) or self.lmbda <= 0 or not 0 <= self.prior_floor <= 1:
+                raise ValueError("Invalid ECVQ lambda or prior floor")
+            self.register_buffer("assignment_log_prior", prior)
+
     def _assign_labels(
         self,
         tokens: torch.Tensor,
@@ -157,11 +188,20 @@ class OrthoRotationFeatureCodec(nn.Module):
                 f"ORFC expected feature dimension {self.feat_dim}, got {feature_dim}"
             )
 
-        normalized, mean, std = normalize_orfc_features(
-            tokens,
-            mode=self.norm_mode,
-            n_prefix=self.n_prefix,
-        )
+        if self.ecvq:
+            tokens = tokens.float()
+        if self.norm_mode == _REG2_MODE:
+            if n_tokens <= self.n_prefix:
+                raise ValueError("split_reg2_rest requires patch tokens after the prefix")
+            reg = tokens[:, 2:3]
+            rest = torch.cat((tokens[:, :2], tokens[:, 3:]), dim=1)
+            reg_mean, reg_std = _group_stats(reg, eps=1e-5)
+            rest_mean, rest_std = _group_stats(rest, eps=1e-5)
+            mean = torch.stack((reg_mean, rest_mean), dim=1)
+            std = torch.stack((reg_std, rest_std), dim=1)
+            normalized = (tokens - _expand_reg2(mean, n_tokens)) / _expand_reg2(std, n_tokens)
+        else:
+            normalized, mean, std = normalize_orfc_features(tokens, mode=self.norm_mode, n_prefix=self.n_prefix)
         rotated = normalized.reshape(batch_size * n_tokens, feature_dim)
         if self.use_transform:
             rotated = rotated @ self.R
@@ -170,8 +210,18 @@ class OrthoRotationFeatureCodec(nn.Module):
             self.num_groups,
             self.embedding_dim,
         )
-        sub_vectors = sub_vectors.permute(1, 0, 2).contiguous()
-        _, labels = batched_assign(sub_vectors, self.codebooks, device=tokens.device)
+        sub_vectors = sub_vectors.permute(1, 0, 2)
+        if self.ecvq:
+            # The training histogram codes the labels, while this learned prior selects them.
+            log_p = torch.log_softmax(self.assignment_log_prior, dim=-1)
+            if self.prior_floor > 0:
+                p = (1 - self.prior_floor) * log_p.exp() + self.prior_floor / self.K
+                log_p = (p + 1e-30).log()
+            bits = -log_p / math.log(2)
+            cost = torch.cdist(sub_vectors, self.codebooks).pow(2)
+            labels = (cost + bits[:, None, :] / self.lmbda).argmin(dim=-1)
+        else:
+            _, labels = batched_assign(sub_vectors.contiguous(), self.codebooks, device=tokens.device)
         return mean, std, labels
 
     def _tokens_from_labels(
@@ -199,6 +249,8 @@ class OrthoRotationFeatureCodec(nn.Module):
             n_tokens,
             self.feat_dim,
         )
+        if self.norm_mode == _REG2_MODE:
+            return normalized_hat * _expand_reg2(std, n_tokens) + _expand_reg2(mean, n_tokens)
         return denormalize_orfc_features(
             normalized_hat,
             mean,

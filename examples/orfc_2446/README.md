@@ -1,6 +1,6 @@
 # ORFC-2446 — Soft-PQ 特征压缩
 
-Soft-PQ（可微乘积量化）特征压缩，覆盖 **DINOv2** 与 **DINOv3**。评测唯一权重格式为单个 `.npz`
+Soft-PQ（可微乘积量化）特征压缩，覆盖 **DINOv2**、**DINOv3** 和 **Qwen3-VL**。评测唯一权重格式为单个 `.npz`
 （`R` + `codebooks` + `pmf`，可选 `norm_mode` / `n_prefix`），与 [`examples/orfc`](../orfc/) 对齐。
 
 ```text
@@ -31,6 +31,20 @@ examples/orfc_2446/
 
 核心训练算法：`examples/orfc_2446/offline/soft_pq.py`；在线 codec：
 `cofai.latent_codecs.OrthoRotationFeatureCodec`。
+
+## M2446 CTC 评测
+
+将 `M2446_ORFC.zip` 解压到 `PROJECT_ROOT`。[浅层计划](shallow/plan/)使用 ECVQ 赋值，
+覆盖 DINOv3 blk05 和 Qwen3-VL blk08。blk23 复用原有的 [slot 24 计划](plan/dinov3/)。
+DINOv3 blk05 将第 2 个 register 单独归一化。共 19 份权重，35 个操作点。
+
+```bash
+export PROJECT_ROOT="$PWD"
+poetry run cofai-download examples/orfc_2446/ctc.manifest.txt --verify
+GPU_IDS=0,1 bash examples/orfc_2446/scripts/run_eval_ctc.sh
+```
+
+[运行选项](../pqfcv2/README.md#running-ctc)包括任务、层位和本地 Qwen 模型路径。
 
 ## 权重格式
 
