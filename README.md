@@ -116,6 +116,7 @@ Variable-rate codecs provide several compression settings so that you can compar
 
 - [DINOv3 CTC](examples/ctc/README-DINOv3.md): ADE20K segmentation, NYUv2 depth, and codec profiling.
 - [Qwen3-VL CTC](examples/ctc/README-QWEN3VL.md): visual question answering on MMStar with compressed intermediate vision features.
+- [Six CTC RD figures](examples/ctc/rd/README.md) cover M2446, both M2507 domains, PQFCv2 and uncompressed features.
 
 ## Coding Methods
 
@@ -132,7 +133,9 @@ A dash indicates that no confirmed AITISA proposal number is listed.
 | VTC | AI M2418; AI M2448 | Dual-path visual-token coding with DINOv2; DINOv3 feature coding | [VTC guide](examples/vtc/README.md) |
 | ORFC | AI M2411 | Product-quantization-based coding of intermediate ViT features | [ORFC guide](examples/orfc/README.md) |
 | Soft-PQ / ORFC | AI M2446 | Learnable product-quantization feature coding with an orthogonal transform | [Soft-PQ guide](examples/orfc_2446/README.md) |
+| VQ-UFC | AI M2507 | Vector quantization with token transforms for DINOv3 and Qwen3-VL | [VQ-UFC guide](examples/vq_ufc/README.md) |
 | PQFC | AI M2488 | Product-quantization feature coding with an optional orthogonal transform | [PQFC guide](examples/pqfc/README.md) |
+| PQFCv2 | AI M2572 | Frozen orthogonal product quantization with token transforms for DINOv3 and Qwen3-VL | [PQFCv2 CTC guide](examples/pqfcv2/README.md) |
 | GPS | AI M2405 | Graph-partition-based representation optimization for multi-view image search | [GPS guide](examples/gps/README.md) |
 | Token Grouping | AI M2460 | Graph-partition-based token grouping for foundation-model feature coding | [GPS guide](examples/gps/README.md) |
 | RFC | AI M2268 | Semantic feature disentanglement and compact representation with multi-task ViT models | [RFC guide](examples/rfc/README.md) |

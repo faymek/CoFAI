@@ -1,0 +1,71 @@
+# @package _global_
+defaults:
+  - /args: default
+  - /dataloader: default
+  - _self_
+
+name: mmstar__qwen3vl-8b-ins-slot9__ORFC-ECVQ__vqa
+description: "ORFC-ECVQ shallow CTC evaluation, qwen3vl-8b-ins-slot9, vqa"
+
+dataset:
+  type: MMStarDataset
+  data_path: ${PROJECT_ROOT}/data/MMStar.tsv
+  prompt_suffix: "Please select the correct answer from the options above.\nYou MUST reply with one single letter (A/B/C/D) with no explanation."
+
+task_configs:
+  - label: vqa
+    kind: vqa
+    meter:
+      type: MMStarAccuracyMetric
+
+model:
+  type: Qwen3vlFeatureCodecModel
+  qwen_backbone:
+    type: cofai.backbone.Qwen3VLBackbone
+    model_path: ${oc.env:QWEN_MODEL_PATH,Qwen/Qwen3-VL-8B-Instruct}
+    dtype: bfloat16
+    min_pixels: 602112
+    max_pixels: 1204224
+    max_new_tokens: 512
+    do_sample: false
+    slot: 9
+    patch_channels_last: true
+  qwen_codec:
+    type: cofai.latent_codecs.OrthoRotationFeatureCodec
+    orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e64.npz
+    ecvq: true
+
+args:
+  real: true
+  isolate_qualities: true
+  verbose: false
+
+multi_run:
+  1:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e64.npz
+  2:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K2_e32.npz
+  3:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K4_e32.npz
+  4:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K8_e32.npz
+  5:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K16_e32.npz
+  6:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K32_e32.npz
+  7:
+    model:
+      qwen_codec:
+        orfc_weights_path: ${PROJECT_ROOT}/weights/orfc_2446/qwen3vl_blk08/K256_e32.npz

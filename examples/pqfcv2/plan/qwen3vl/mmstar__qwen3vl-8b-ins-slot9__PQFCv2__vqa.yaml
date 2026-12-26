@@ -1,0 +1,63 @@
+# @package _global_
+defaults:
+  - /args: default
+  - /dataloader: default
+  - _self_
+
+name: mmstar__qwen3vl-8b-ins-slot9__PQFCv2__vqa
+description: "data: MMStar; model: Qwen3vlFeatureCodecModel + PQFCv2 Stage 2 with frozen K256/e32 Stage 1; task: multiple-choice accuracy"
+
+dataset:
+  type: MMStarDataset
+  data_path: ${PROJECT_ROOT}/data/MMStar.tsv
+  prompt_suffix: "Please select the correct answer from the options above.\nYou MUST reply with one single letter (A/B/C/D) with no explanation."
+
+task_configs:
+  - label: vqa
+    kind: vqa
+    meter:
+      type: MMStarAccuracyMetric
+
+model:
+  type: Qwen3vlFeatureCodecModel
+  qwen_backbone:
+    type: cofai.backbone.Qwen3VLBackbone
+    model_path: ${oc.env:QWEN_MODEL_PATH,Qwen/Qwen3-VL-8B-Instruct}
+    dtype: bfloat16
+    min_pixels: 602112
+    max_pixels: 1204224
+    max_new_tokens: 512
+    do_sample: false
+    slot: 9
+    patch_channels_last: true
+  qwen_codec:
+    type: cofai.latent_codecs.pqfcv2.Pqfcv2Stage2Codec
+    weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N048.npz
+    slot: 9
+
+args:
+  real: true
+  isolate_qualities: true
+  verbose: false
+
+multi_run:
+  1:
+    model:
+      qwen_codec:
+        weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N048.npz
+  2:
+    model:
+      qwen_codec:
+        weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N072.npz
+  3:
+    model:
+      qwen_codec:
+        weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N120.npz
+  4:
+    model:
+      qwen_codec:
+        weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N192.npz
+  5:
+    model:
+      qwen_codec:
+        weights_path: ${PROJECT_ROOT}/weights/pqfcv2/qwen3vl/blk08/N240.npz

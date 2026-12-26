@@ -194,3 +194,11 @@ pyrightconfig.json
 # VQ-UFC generated RMS artifacts and checkpoints stay outside source control.
 examples/vq_ufc/**/*.npz
 examples/vq_ufc/**/*.pth.tar
+
+# PQFCv2 local checkpoints and generated artifacts
+examples/pqfcv2/**/*.npz
+examples/pqfcv2/**/*.pt
+examples/pqfcv2/**/*.pth
+examples/pqfcv2/**/*.npy
+examples/pqfcv2/**/*.zip
+examples/pqfcv2/**/outputs/

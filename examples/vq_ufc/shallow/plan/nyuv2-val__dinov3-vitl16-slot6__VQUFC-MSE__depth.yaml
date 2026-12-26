@@ -1,0 +1,103 @@
+# @package _global_
+defaults:
+  - /args: default
+  - /dataloader: default
+  - _self_
+
+name: nyuv2-val__dinov3-vitl16-slot6__VQUFC-MSE__depth
+description: "VQUFC-MSE shallow CTC evaluation, dinov3-vitl16-slot6, depth"
+args:
+  real: true
+dataset:
+  type: NYUDepthDataset
+  root: ${PROJECT_ROOT}/data/NYU
+  split_file: nyu_test.txt
+test_transforms:
+  - type: cofai.transforms.PadToMultiple
+    multiple: 16
+    keys: [img]
+  - type: cofai.transforms.ToTensor
+    keys: [img]
+collate:
+  mode: stack_only
+task_configs:
+  - label: depth
+    meter:
+      type: Dinov3DepthEstimationMeter
+      names: [rmse, abs_rel, a1]
+      min_depth: 0.001
+      max_depth: 10.0
+      ignored_value: 0.0
+      eval_mask: NYU_EIGEN
+      normalization_constant: 1000.0
+model:
+  type: DinoFeatureCodecModel
+  dino_backbone:
+    type: cofai.backbone.Dinov3TimmBackbone
+    model_size: large
+    img_size: 512
+    patch_size: 16
+    dynamic_size: true
+    slot: 6
+    n_last_blocks: 1
+    cast_dtype: float16
+    pretrained: false
+    ckpt_path: ${PROJECT_ROOT}/weights/dinov3/backbone/dinov3_vitl16_pretrain_lvd1689m.safetensors
+  dino_codec:
+    type: cofai.latent_codecs.VQUFCFeatureCodec
+    checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar
+  heads:
+    depth:
+      type: Dinov3DepthHead
+      in_channels: [1024]
+      min_depth: 0.001
+      max_depth: 10.0
+      n_output_channels: 256
+      use_backbone_norm: true
+      use_batchnorm: true
+      use_cls_token: false
+      bins_strategy: linear
+      norm_strategy: linear
+      checkpoint: ${PROJECT_ROOT}/weights/dinov3/dpt_head/dinov3_vitl16_depth_nyuv2_linear_head.pth
+
+multi_run:
+  S01_N48:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S01_N48.pth.tar
+  S02_N72:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S02_N72.pth.tar
+  S03_N120:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S03_N120.pth.tar
+  S04_N192:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S04_N192.pth.tar
+  S05_N240:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/S05_N240.pth.tar
+  T01_N48:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T01_N48.pth.tar
+  T02_N72:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T02_N72.pth.tar
+  T03_N120:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T03_N120.pth.tar
+  T04_N192:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T04_N192.pth.tar
+  T05_N240:
+    model:
+      dino_codec:
+        checkpoint_path: ${PROJECT_ROOT}/weights/vq_ufc/dinov3_blk05/T05_N240.pth.tar

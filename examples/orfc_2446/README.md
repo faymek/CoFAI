@@ -1,6 +1,8 @@
 # ORFC-2446 — Soft-PQ 特征压缩
 
-Soft-PQ（可微乘积量化）特征压缩，覆盖 **DINOv2** 与 **DINOv3**。评测唯一权重格式为单个 `.npz`
+[六张 RD 图的原生 CTC 评测说明](../ctc/rd/README.md#native-ctc-workflow)包含 M2446 的 19 个权重、安装与多卡评测命令。
+
+Soft-PQ（可微乘积量化）特征压缩，覆盖 **DINOv2**、**DINOv3** 和 **Qwen3-VL**。评测唯一权重格式为单个 `.npz`
 （`R` + `codebooks` + `pmf`，可选 `norm_mode` / `n_prefix`），与 [`examples/orfc`](../orfc/) 对齐。
 
 ```text
@@ -31,6 +33,38 @@ examples/orfc_2446/
 
 核心训练算法：`examples/orfc_2446/offline/soft_pq.py`；在线 codec：
 `cofai.latent_codecs.OrthoRotationFeatureCodec`。
+
+## 浅层 CTC 评测（M2446，ECVQ）
+
+[浅层计划](shallow/plan/)覆盖 DINOv3 blk05 / slot 6 的 ADE20K、NYUv2、COCO val 1k 和 Qwen3-VL 8B blk08 / slot 9 的 MMStar。旧版 slot 6 计划保留原有的最近邻赋值。复现 [19 个历史点](shallow/reference_results.csv)请使用 `shallow/plan/` 下的 `ORFC-ECVQ` 计划和配套权重，启用 `ecvq: true`。这些权重分别存储赋值先验 `assignment_log_prior` 和 rANS 编码直方图 `pmf`。
+
+| 层位 | 码率顺序 | 归一化 | PMF 拟合 |
+|---|---|---|---|
+| blk05 | K4、8、16、256，e32，λ 分别为 0.5、3、5、40 | 第 2 个 register 单独统计，其余 token 一组 | ADE 4,950 张 |
+| blk08 | K4e64、K2e32、K4e32、K8e32、K16e32、K32e32、K256e32，λ=0.5 | 每图统计 | ImageNet 4,800 张 |
+
+按 [DINOv3](../ctc/README-DINOv3.md) 和 [Qwen3-VL](../ctc/README-QWEN3VL.md) 的 CTC 说明准备数据、模型和任务头。将 `orfc_2446-shallow-ctc.zip` 解压至 `PROJECT_ROOT`，或用 `cofai-download` 的 `--base-url` 指定提供[清单](shallow/weights.manifest.txt)所列文件的镜像。默认 Qwen 模型为 `Qwen/Qwen3-VL-8B-Instruct`，本地模型可通过 `QWEN_MODEL_PATH` 指定。
+
+```bash
+export PROJECT_ROOT="$PWD"
+export PYTORCH_ALLOC_CONF=expandable_segments:True
+poetry run cofai-download examples/orfc_2446/shallow/weights.manifest.txt --verify
+for plan in examples/orfc_2446/shallow/plan/*dinov3*.yaml; do
+    poetry run cofai-eval "$plan" args.real=true args.multi_run=true || exit 1
+done
+```
+
+24 GB 显卡上，连续加载 Qwen 的多个码率可能耗尽显存。MMStar 每个码率单独启动一个进程，使用默认的贪心生成和 512 token 上限。
+
+```bash
+for rate in K4_e64 K2_e32 K4_e32 K8_e32 K16_e32 K32_e32 K256_e32; do
+    poetry run cofai-eval examples/orfc_2446/shallow/plan/mmstar*.yaml \
+        args.real=true args.multi_run=false "args.output_dir=logs/$rate" \
+        "model.qwen_codec.orfc_weights_path=$PROJECT_ROOT/weights/orfc_2446/qwen3vl_blk08/$rate.npz" || exit 1
+done
+```
+
+DINOv3 的汇总位于 `logs/<plan>/summary.json`，MMStar 的逐点结果位于 `logs/<rate>/<plan>/result.json`。
 
 ## 权重格式
 
